@@ -10,6 +10,8 @@ import java.util.List;
 
 @Service
 public class GithubService {
+    private static final int MAX_COMMENT_PAGES = 100;
+
     private final GitHubClient gitHubClient;
 
     public GithubService(GitHubClient gitHubClient) {
@@ -18,20 +20,21 @@ public class GithubService {
 
     public List<GitHubRepoDto> getAllPullRequestComments(String owner, String repo) {
         List<GitHubRepoDto> allComments = new ArrayList<>();
-        int page = 1;
-
-        while (true) {
+        for (int page = 1; page <= MAX_COMMENT_PAGES + 1; page++) {
             List<GitHubRepoDto> pageComments = gitHubClient.fetchPullRequestCommentsPage(owner, repo, page);
 
             if (pageComments.isEmpty()) {
-                break;
+                return allComments;
+            }
+
+            if (page > MAX_COMMENT_PAGES) {
+                throw new GitHubCommentsLimitExceededException(MAX_COMMENT_PAGES);
             }
 
             allComments.addAll(pageComments);
-            page++;
         }
 
-        return allComments;
+        throw new IllegalStateException("Comment pagination ended unexpectedly");
     }
 
     // For testing purposes
