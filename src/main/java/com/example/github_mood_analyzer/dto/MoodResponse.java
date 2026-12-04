@@ -1,7 +1,10 @@
 package com.example.github_mood_analyzer.dto;
 
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
+
+import java.util.List;
 
 @Schema(description = "Sentiment and language-signal summary for a GitHub repository.")
 public class MoodResponse {
@@ -27,6 +30,21 @@ public class MoodResponse {
     @Getter
     @Schema(description = "True if any analyzed comment matched the configured potentially offensive language list.")
     private boolean potentiallyOffensiveLanguageDetected;
+    @Getter
+    @ArraySchema(arraySchema = @Schema(description = "Up to two short excerpts from positive comments."), maxItems = 2)
+    private List<String> positiveExamples;
+    @Getter
+    @ArraySchema(arraySchema = @Schema(description = "Up to two short excerpts from neutral comments."), maxItems = 2)
+    private List<String> neutralExamples;
+    @Getter
+    @ArraySchema(arraySchema = @Schema(description = "Up to two short excerpts from negative comments."), maxItems = 2)
+    private List<String> negativeExamples;
+    @Getter
+    @ArraySchema(
+            arraySchema = @Schema(description = "Up to two short excerpts from comments that triggered the language detector."),
+            maxItems = 2
+    )
+    private List<String> potentiallyOffensiveLanguageExamples;
 
     public MoodResponse(
             String repository,
@@ -34,7 +52,11 @@ public class MoodResponse {
             int totalComments,
             String overallMood,
             SentimentBreakdown sentimentBreakdown,
-            boolean potentiallyOffensiveLanguageDetected
+            boolean potentiallyOffensiveLanguageDetected,
+            List<String> positiveExamples,
+            List<String> neutralExamples,
+            List<String> negativeExamples,
+            List<String> potentiallyOffensiveLanguageExamples
     ) {
         this.repository = repository;
         this.source = source;
@@ -42,6 +64,10 @@ public class MoodResponse {
         this.overallMood = overallMood;
         this.sentimentBreakdown = sentimentBreakdown;
         this.potentiallyOffensiveLanguageDetected = potentiallyOffensiveLanguageDetected;
+        this.positiveExamples = List.copyOf(positiveExamples);
+        this.neutralExamples = List.copyOf(neutralExamples);
+        this.negativeExamples = List.copyOf(negativeExamples);
+        this.potentiallyOffensiveLanguageExamples = List.copyOf(potentiallyOffensiveLanguageExamples);
     }
 
     @Schema(description = "Counts of review comments by sentiment classification.")
