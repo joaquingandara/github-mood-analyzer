@@ -13,7 +13,7 @@ It focuses on backend architecture, API integration, pagination handling and bas
 
 ## Tech Stack
 
-- Java 17
+- Java 25
 - Spring Boot
 - Gradle
 - GitHub REST API
@@ -71,11 +71,24 @@ Example response:
     "neutral": 12,
     "negative": 10
   },
-  "potentiallyOffensiveLanguageDetected": false
+  "potentiallyOffensiveLanguageDetected": false,
+  "positiveExamples": [
+    "Thanks for catching this; the fix looks great!",
+    "This makes the API much clearer."
+  ],
+  "neutralExamples": [
+    "The method returns a list of comments."
+  ],
+  "negativeExamples": [
+    "This change breaks the existing pagination behavior."
+  ],
+  "potentiallyOffensiveLanguageExamples": []
 }
 ```
 
-Sentiment counts are per comment. Overall mood uses positive `+1`, neutral `0`, and negative `-1` scores; averages above `0.2` are positive, below `-0.2` are negative, and the rest are neutral.
+Sentiment counts are per comment. Overall mood uses CoreNLP's five-class probabilities combined into positive, neutral, and negative probability masses. Each comment's signed score is positive mass minus negative mass; repository mood is the average, with values above `0.2` positive and below `-0.2` negative.
+
+The example text above only illustrates the response shape. Actual responses include up to two representative excerpts for each sentiment (selected by strongest category probability mass), and up to two comments that triggered the language detector. Excerpts are limited to 240 Unicode characters; empty categories return empty arrays. These public comment excerpts may contain offensive user-generated text and do not include author identities.
 
 Interactive docs are available at [http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html); the OpenAPI specification is at [http://localhost:8080/v3/api-docs](http://localhost:8080/v3/api-docs).
 
@@ -83,7 +96,8 @@ Invalid owner or repository names return `400`; missing repositories return `404
 
 ## Limitations
 
-- Sentiment classification is model-based but context and sarcasm can still be misread.
+- Sentiment classification uses a pretrained general-purpose model, not one tuned or evaluated for code reviews. Technical language, sarcasm, and context can still be misread; probability masses are not calibrated confidence estimates.
+- Potentially offensive language detection matches configured terms as whole tokens or phrases, reducing substring false positives but not understanding context.
 - Potentially offensive language detection is lexicon-based and may produce false positives or miss context.
 - Only public repositories are analyzed.
 - The GitHub API enforces rate limits, which can restrict how many requests can be made in a given period.

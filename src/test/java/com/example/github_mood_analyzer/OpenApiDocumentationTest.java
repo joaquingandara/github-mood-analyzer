@@ -33,6 +33,12 @@ class OpenApiDocumentationTest {
                         .value("Analyze a repository's pull request review comments"))
                 .andExpect(jsonPath(
                         "$.components.schemas.MoodResponse.properties.sentimentBreakdown"
-                ).exists());
+                ).exists())
+                .andExpect(jsonPath(
+                        "$.components.schemas.MoodResponse.properties.positiveExamples.maxItems"
+                ).value(2))
+                .andExpect(jsonPath(
+                        "$.components.schemas.MoodResponse.properties.potentiallyOffensiveLanguageExamples.maxItems"
+                ).value(2));
     }
 }

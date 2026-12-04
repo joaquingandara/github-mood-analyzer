@@ -37,7 +37,7 @@ public class MoodController {
     @GetMapping("/{owner}/{repo}")
     @Operation(
             summary = "Analyze a repository's pull request review comments",
-            description = "Fetches up to 100 pages of public review comments and returns per-comment sentiment counts and an overall mood."
+            description = "Fetches up to 100 pages of public review comments and returns per-comment sentiment counts, overall mood, and up to two short example excerpts per sentiment and for comments flagged by the language detector."
     )
     @ApiResponses({
             @ApiResponse(
