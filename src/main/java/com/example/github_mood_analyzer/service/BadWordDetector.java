@@ -6,42 +6,56 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.Set;
+import java.text.Normalizer;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Component
 public class BadWordDetector {
+    private static final String TOKEN_BOUNDARY = "(?<![\\p{L}\\p{N}_])";
+    private static final String TOKEN_END = "(?![\\p{L}\\p{N}_])";
 
-    private final Set<String> badWords;
+    private final List<Pattern> badWordPatterns;
 
     public BadWordDetector(ObjectMapper objectMapper) throws IOException {
-         InputStream is = getClass()
-                .getClassLoader()
-                .getResourceAsStream("bad-words.json"); // Load JSON file from resources
+        BadWordsConfig config;
+        try (InputStream input = Objects.requireNonNull(
+                getClass().getClassLoader().getResourceAsStream("bad-words.json"),
+                "Missing bad-words.json resource"
+        )) {
+            config = objectMapper.readValue(input, BadWordsConfig.class);
+        }
 
-        BadWordsConfig config =
-                objectMapper.readValue(is, BadWordsConfig.class); // Deserialize JSON
-
-        this.badWords = config.badWords.stream()
-                .map(String::toLowerCase)
-                .collect(Collectors.toSet());
+        if (config == null || config.badWords == null) {
+            throw new IllegalStateException("bad-words.json must contain a badWords list");
+        }
+        this.badWordPatterns = config.badWords.stream()
+                .map(BadWordDetector::normalize)
+                .filter(term -> !term.isBlank())
+                .map(BadWordDetector::wordPattern)
+                .toList();
     }
 
     public boolean containsBadWords(String text) {
         if (text == null || text.isBlank()) return false;
-
-        String normalized = text
-                .toLowerCase()
-                .replaceAll("[^a-z\\s]", " "); // Remove punctuation
-
-        for (String badWord : badWords) {
-            if (normalized.contains(badWord)) {
-                return true;
-            }
-        }
-
-        return false;
+        String normalized = normalize(text);
+        return badWordPatterns.stream().anyMatch(pattern -> pattern.matcher(normalized).find());
     }
 
+    private static Pattern wordPattern(String term) {
+        String expression = Arrays.stream(term.split("\\s+"))
+                .map(Pattern::quote)
+                .collect(Collectors.joining("\\s+"));
+        return Pattern.compile(TOKEN_BOUNDARY + expression + TOKEN_END);
+    }
 
+    private static String normalize(String text) {
+        String compatibilityNormalized = Normalizer.normalize(text, Normalizer.Form.NFKC)
+                .toLowerCase(Locale.ROOT);
+        return compatibilityNormalized.replaceAll("[^\\p{L}\\p{N}_]+", " ").strip();
+    }
 }
